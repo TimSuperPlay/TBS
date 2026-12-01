@@ -18,6 +18,7 @@ public sealed class LanMultiplayer : MonoBehaviour
 
     private const ushort Port = 7777;
     private const int MaxPlayers = 4;
+    private const int BuildingCostInHalfActions = 2;
     private const int BufferSize = 4096;
     private const string SceneReady = "TBS_SCENE_READY_V2";
     private const string ActionRejected = "TBS_ACTION_REJECTED_V2";
@@ -25,7 +26,7 @@ public sealed class LanMultiplayer : MonoBehaviour
     private const string World = "TBS_WORLD_V3";
     private const string WorldRequest = "TBS_WORLD_REQUEST_V3";
     private const string Hello = "TBS_HELLO";
-    private const string Snapshot = "TBS_SNAPSHOT";
+    private const string Snapshot = "TBS_SNAPSHOT_V5";
     private const string Action = "TBS_ACTION";
     private const string MoveApplied = "TBS_MOVE_APPLIED";
     private const string MenuSceneName = "MenuScene";
@@ -49,7 +50,8 @@ public sealed class LanMultiplayer : MonoBehaviour
         public bool Spectator;
         public bool Banned;
         public int Resources;
-        public int Actions;
+        public long RemainingHalfActions;
+        public int ActionLimit;
     }
 
     [SerializeField]
@@ -62,9 +64,6 @@ public sealed class LanMultiplayer : MonoBehaviour
     [SerializeField]
     [FormerlySerializedAs("initialResources")]
     private int startingResources = 10;
-    [SerializeField]
-    [FormerlySerializedAs("citiesAndKings")]
-    private int actionsPerTurn = 1;
     private NetworkManager networkManager;
     private UnityTransport networkTransport;
     private CustomMessagingManager messageManager;
@@ -84,6 +83,7 @@ public sealed class LanMultiplayer : MonoBehaviour
     private bool isLocalSpectator;
     private bool waitingForActionResponse;
     private bool actionInProgress;
+    private bool waitingForActionSource;
     private bool worldSynchronized;
     private bool worldStateRequested;
     private float actionEndTime;
@@ -155,11 +155,11 @@ public sealed class LanMultiplayer : MonoBehaviour
         }
     }
 
-    public int LocalActions
+    public double LocalActions
     {
         get
         {
-            return FindLocal()?.Actions ?? 0;
+            return (FindLocal()?.RemainingHalfActions ?? 0) / 2.0;
         }
     }
 
@@ -171,11 +171,12 @@ public sealed class LanMultiplayer : MonoBehaviour
         }
     }
 
-    public int CurrentActions
+    public double CurrentActions
     {
         get
         {
-            return participants.Values.FirstOrDefault(participant => participant.Slot == currentPlayerSlot)?.Actions ?? 0;
+            Participant currentPlayer = participants.Values.FirstOrDefault(participant => participant.Slot == currentPlayerSlot);
+            return (currentPlayer?.RemainingHalfActions ?? 0) / 2.0;
         }
     }
 
@@ -213,7 +214,7 @@ public sealed class LanMultiplayer : MonoBehaviour
         networkManager.NetworkConfig.NetworkTransport = networkTransport;
         networkManager.NetworkConfig.NetworkTopology = NetworkTopologyTypes.ClientServer;
         networkManager.NetworkConfig.ConnectionApproval = true;
-        networkManager.NetworkConfig.ProtocolVersion = 3;
+        networkManager.NetworkConfig.ProtocolVersion = 5;
         networkManager.NetworkConfig.EnableSceneManagement = true;
         networkManager.ConnectionApprovalCallback = Approve;
         networkManager.OnClientConnectedCallback += Connected;
@@ -341,8 +342,14 @@ public sealed class LanMultiplayer : MonoBehaviour
                 BroadcastSnapshot();
             }
         }
-
-        if (!actionInProgress && Time.unscaledTime >= turnEndTime)
+        else if (!actionInProgress && CurrentActions <= 0)
+        {
+            if (!waitingForActionSource || Time.unscaledTime >= nextSnapshotTime)
+            {
+                AdvanceTurn("Следующий круг.");
+            }
+        }
+        else if (!actionInProgress && Time.unscaledTime >= turnEndTime)
         {
             AdvanceTurn("Время хода закончилось.");
         }
@@ -524,13 +531,17 @@ public sealed class LanMultiplayer : MonoBehaviour
             }
 
             participant.Resources = startingResources;
-            participant.Actions = Math.Max(1, actionsPerTurn);
+            participant.RemainingHalfActions = 0;
         }
 
         matchPhase = Phase.Match;
-        currentPlayerSlot = participants[networkManager.LocalClientId].Slot;
+        Participant host = participants[networkManager.LocalClientId];
+        currentPlayerSlot = host.Slot;
+        RefreshActionLimits();
+        host.RemainingHalfActions = 2L * host.ActionLimit;
+        waitingForActionSource = false;
         turnEndTime = Time.unscaledTime + Mathf.Max(5, turnDurationSeconds);
-        statusMessage = "Все игроки готовы. Первый ход Host.";
+        statusMessage = host.ActionLimit > 0 ? "Все игроки готовы. Первый ход Host." : "У хоста нет фигуры, дающей действия.";
         worldSynchronized = true;
         turnNumber++;
         FindFirstObjectByType<TurnManager>()?.BeginNetworkTurn((TurnManager.Team)currentPlayerSlot);
@@ -790,8 +801,7 @@ public sealed class LanMultiplayer : MonoBehaviour
             Name = name,
             Spectator = spectator,
             Banned = bannedClientIds.Contains(clientId),
-            Resources = startingResources,
-            Actions = Math.Max(1, actionsPerTurn)
+            Resources = startingResources
         };
     }
 
@@ -856,7 +866,7 @@ public sealed class LanMultiplayer : MonoBehaviour
         bannedClientIds.Add(clientId);
         participant.Banned = true;
         participant.Spectator = true;
-        participant.Actions = 0;
+        participant.RemainingHalfActions = 0;
         using (FastBufferWriter writer = new FastBufferWriter(BufferSize, Allocator.Temp))
         {
             writer.WriteValueSafe("Вы забанены до конца матча. Можно переподключиться зрителем.");
@@ -883,7 +893,7 @@ public sealed class LanMultiplayer : MonoBehaviour
         }
 
         participant.Spectator = true;
-        participant.Actions = 0;
+        participant.RemainingHalfActions = 0;
         if (participant.Slot == currentPlayerSlot)
         {
             AdvanceTurn("Мат: игрок перешёл в Spectator.");
@@ -901,7 +911,7 @@ public sealed class LanMultiplayer : MonoBehaviour
             && !localParticipant.Banned
             && (int)team == localPlayerSlot
             && localParticipant.Slot == currentPlayerSlot
-            && localParticipant.Actions > 0
+            && localParticipant.RemainingHalfActions > 0
             && worldSynchronized
             && !waitingForActionResponse
             && !actionInProgress;
@@ -958,7 +968,7 @@ public sealed class LanMultiplayer : MonoBehaviour
             && !participant.Spectator
             && !participant.Banned
             && participant.Slot == currentPlayerSlot
-            && participant.Actions > 0;
+            && participant.RemainingHalfActions > 0;
     }
 
     private void ReceiveAction(ulong clientId, FastBufferReader reader)
@@ -1041,7 +1051,13 @@ public sealed class LanMultiplayer : MonoBehaviour
             return;
         }
 
-        participant.Actions--;
+        if (!figureTurn.TryGetCostInHalfActions(out int cost))
+        {
+            RejectAction(clientId, "Проверь Action Points Used у " + figureMovement.name + ": допустимы 0,5, 1, 1,5 и далее с шагом 0,5.");
+            return;
+        }
+
+        participant.RemainingHalfActions -= cost;
         waitingForActionResponse = false;
         actionInProgress = true;
         actingFigure = figureMovement;
@@ -1119,7 +1135,7 @@ public sealed class LanMultiplayer : MonoBehaviour
             return;
         }
 
-        participant.Actions--;
+        participant.RemainingHalfActions -= BuildingCostInHalfActions;
         waitingForActionResponse = false;
         actionInProgress = true;
         actingFigure = null;
@@ -1269,7 +1285,7 @@ public sealed class LanMultiplayer : MonoBehaviour
 
     public void EndLocalTurn()
     {
-        if (!IsSessionActive || isLocalSpectator || waitingForActionResponse || actionInProgress)
+        if (!CanLocalTeamAct((TurnManager.Team)localPlayerSlot))
         {
             return;
         }
@@ -1301,11 +1317,7 @@ public sealed class LanMultiplayer : MonoBehaviour
 
     private void HandleEndTurn(ulong clientId, int requestedTurnNumber)
     {
-        if (requestedTurnNumber == turnNumber && IsSessionActive && !actionInProgress
-            && participants.TryGetValue(clientId, out Participant participant)
-            && participant.Slot == currentPlayerSlot
-            && !participant.Spectator
-            && !participant.Banned)
+        if (CanAccept(clientId, requestedTurnNumber, out _))
         {
             AdvanceTurn("Игрок завершил ход.");
         }
@@ -1324,14 +1336,64 @@ public sealed class LanMultiplayer : MonoBehaviour
             return;
         }
 
-        int currentPlayerIndex = activePlayers.FindIndex(participant => participant.Slot == currentPlayerSlot);
-        Participant nextPlayer = activePlayers[(currentPlayerIndex + 1 + activePlayers.Count) % activePlayers.Count];
-        currentPlayerSlot = nextPlayer.Slot;
-        nextPlayer.Actions = Math.Max(1, actionsPerTurn);
-        turnEndTime = Time.unscaledTime + Mathf.Max(5, turnDurationSeconds);
-        turnNumber++;
-        FindFirstObjectByType<TurnManager>()?.BeginNetworkTurn((TurnManager.Team)currentPlayerSlot);
-        statusMessage = reason + " Ход: " + nextPlayer.Name + ".";
+        Participant outgoingPlayer = activePlayers.Find(player => player.Slot == currentPlayerSlot);
+        if (outgoingPlayer != null && outgoingPlayer.RemainingHalfActions > 0)
+        {
+            outgoingPlayer.RemainingHalfActions = 0;
+        }
+
+        RefreshActionLimits();
+        bool wasWaitingForSource = waitingForActionSource;
+        waitingForActionSource = !activePlayers.Any(player => player.ActionLimit > 0);
+        if (waitingForActionSource)
+        {
+            statusMessage = "У игроков нет фигур, дающих действия. Ожидание производства.";
+            turnEndTime = Time.unscaledTime;
+            if (!wasWaitingForSource)
+            {
+                turnNumber++;
+                BroadcastWorld(false);
+                BroadcastSnapshot();
+            }
+
+            return;
+        }
+
+        int nextIndex = activePlayers.FindIndex(player => player.Slot > currentPlayerSlot);
+        if (nextIndex < 0)
+        {
+            nextIndex = 0;
+        }
+
+        TurnManager turnManager = FindFirstObjectByType<TurnManager>();
+        statusMessage = reason;
+        turnEndTime = Time.unscaledTime;
+        for (int visited = 0; visited < activePlayers.Count; visited++)
+        {
+            Participant nextPlayer = activePlayers[nextIndex];
+            if (visited > 0)
+            {
+                RefreshActionLimits();
+            }
+
+            nextPlayer.RemainingHalfActions += 2L * nextPlayer.ActionLimit;
+            currentPlayerSlot = nextPlayer.Slot;
+            turnNumber++;
+            turnManager?.BeginNetworkTurn((TurnManager.Team)currentPlayerSlot);
+
+            if (nextPlayer.RemainingHalfActions > 0)
+            {
+                turnEndTime = Time.unscaledTime + Mathf.Max(5, turnDurationSeconds);
+                statusMessage += " Ход: " + nextPlayer.Name + ".";
+                break;
+            }
+
+            statusMessage += nextPlayer.ActionLimit == 0
+                ? " " + nextPlayer.Name + " пропускает ход: нет фигур, дающих действия."
+                : " " + nextPlayer.Name + " пропускает ход за долг.";
+            nextIndex = (nextIndex + 1) % activePlayers.Count;
+        }
+
         BroadcastWorld(false);
         BroadcastSnapshot();
     }
@@ -1347,11 +1409,25 @@ public sealed class LanMultiplayer : MonoBehaviour
         return participant;
     }
 
+    private void RefreshActionLimits()
+    {
+        int[] limits = TurnManager.CountActionSources();
+        foreach (Participant player in participants.Values)
+        {
+            player.ActionLimit = player.Slot >= 0 && !player.Spectator && !player.Banned ? limits[player.Slot] : 0;
+        }
+    }
+
     private void BroadcastSnapshot()
     {
         if (!networkManager.IsServer || !networkManager.IsListening)
         {
             return;
+        }
+
+        if (matchPhase == Phase.Match)
+        {
+            RefreshActionLimits();
         }
 
         using (FastBufferWriter writer = new FastBufferWriter(BufferSize, Allocator.Temp))
@@ -1370,7 +1446,8 @@ public sealed class LanMultiplayer : MonoBehaviour
                 writer.WriteValueSafe(participant.Spectator);
                 writer.WriteValueSafe(participant.Banned);
                 writer.WriteValueSafe(participant.Resources);
-                writer.WriteValueSafe(participant.Actions);
+                writer.WriteValueSafe(participant.RemainingHalfActions);
+                writer.WriteValueSafe(participant.ActionLimit);
             }
 
             writer.WriteValueSafe(statusMessage);
@@ -1404,7 +1481,8 @@ public sealed class LanMultiplayer : MonoBehaviour
             reader.ReadValueSafe(out participant.Spectator);
             reader.ReadValueSafe(out participant.Banned);
             reader.ReadValueSafe(out participant.Resources);
-            reader.ReadValueSafe(out participant.Actions);
+            reader.ReadValueSafe(out participant.RemainingHalfActions);
+            reader.ReadValueSafe(out participant.ActionLimit);
             participants[participant.Id] = participant;
         }
 
@@ -1434,7 +1512,7 @@ public sealed class LanMultiplayer : MonoBehaviour
     private void OnGUI()
     {
         GUILayout.BeginArea(new Rect(16, 16, 390, 520), GUI.skin.box);
-        GUILayout.Label("TBS — локальная сеть v3");
+        GUILayout.Label("TBS — локальная сеть v5");
         if (returningToMenu)
         {
             GUILayout.Label("Возврат в меню...");
@@ -1465,8 +1543,6 @@ public sealed class LanMultiplayer : MonoBehaviour
                 turnDurationSeconds = Mathf.Clamp(ParseInt(GUILayout.TextField(turnDurationSeconds.ToString()), turnDurationSeconds), 5, 3600);
                 GUILayout.Label("Стартовые ресурсы");
                 startingResources = Mathf.Max(0, ParseInt(GUILayout.TextField(startingResources.ToString()), startingResources));
-                GUILayout.Label("Города + короли = действий");
-                actionsPerTurn = Mathf.Max(1, ParseInt(GUILayout.TextField(actionsPerTurn.ToString()), actionsPerTurn));
                 if (GUILayout.Button("Начать матч"))
                 {
                     StartMatch();
@@ -1491,7 +1567,7 @@ public sealed class LanMultiplayer : MonoBehaviour
             GUILayout.Label(localPlayerSlot < 0 ? "Вы зритель" : "Ваша команда: " + (TurnManager.Team)localPlayerSlot);
             GUILayout.Label(isLocalSpectator ? "SPECTATOR" : "PLAYER");
             DrawParticipants();
-            if (!isLocalSpectator && localPlayerSlot == currentPlayerSlot && GUILayout.Button("Завершить ход"))
+            if (CanLocalTeamAct((TurnManager.Team)localPlayerSlot) && GUILayout.Button("Завершить ход"))
             {
                 EndLocalTurn();
             }
@@ -1544,6 +1620,15 @@ public sealed class LanMultiplayer : MonoBehaviour
             else
             {
                 playerStatus = "Player " + (participant.Slot + 1);
+                if (matchPhase == Phase.Match)
+                {
+                    playerStatus += " | Действий за ход: " + participant.ActionLimit;
+                }
+            }
+
+            if (participant.RemainingHalfActions < 0)
+            {
+                playerStatus += " | Долг: " + (-participant.RemainingHalfActions / 2.0);
             }
 
             GUILayout.Label(participant.Name + " — " + playerStatus);

@@ -18,6 +18,7 @@ public class PlacementController : MonoBehaviour
     private StatesStorage statesStorage;
     private List<Vector2Int> busyTiles = new();
     private Camera mainCamera;
+    private TurnManager turnManager;
     public BuildingConfig[] Configs
     {
         get
@@ -30,7 +31,12 @@ public class PlacementController : MonoBehaviour
     {
         get
         {
-            return !LanGameState.UsesNetwork || LanMultiplayer.Instance.CanLocalBuild;
+            if (LanGameState.UsesNetwork)
+            {
+                return LanMultiplayer.Instance.CanLocalBuild;
+            }
+
+            return turnManager == null || turnManager.CanActLocally(turnManager.CurrentTeam);
         }
     }
 
@@ -38,6 +44,7 @@ public class PlacementController : MonoBehaviour
     {
         statesStorage = FindFirstObjectByType<StatesStorage>();
         mainCamera = Camera.main;
+        turnManager = FindFirstObjectByType<TurnManager>();
         if (buildingController != null)
         {
             buildingController.Init(this);
@@ -147,8 +154,11 @@ public class PlacementController : MonoBehaviour
             return;
         }
 
-        var turnManager = FindFirstObjectByType<TurnManager>();
-        BuildAuthoritative(cellPosition, buildingIndex, turnManager == null ? 0 : (int)turnManager.CurrentTeam);
+        int ownerTeam = turnManager == null ? 0 : (int)turnManager.CurrentTeam;
+        if (BuildAuthoritative(cellPosition, buildingIndex, ownerTeam))
+        {
+            turnManager?.EndTurn(1f);
+        }
     }
 
     public bool BuildAuthoritative(Vector2Int cellPosition, int buildingIndex, int ownerTeam)

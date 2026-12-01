@@ -149,6 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FigureTurn
   team: 1
+  actionPointsUsed: 3
+  isGivingActionPoints: 0
   figureMovement: {fileID: 6868109664213535340}
   networkId: 
 --- !u!114 &5030785048961233381
@@ -5112,8 +5114,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: -1127929283
+  m_SortingLayer: 5
   m_SortingOrder: 0
   m_Sprite: {fileID: 1068811588, guid: 55b0d43aaac475746945351a5d49f165, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

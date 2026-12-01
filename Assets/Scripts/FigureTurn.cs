@@ -4,12 +4,12 @@ using UnityEngine.Serialization;
 public class FigureTurn : MonoBehaviour
 {
     private TurnManager turnManager;
-    [SerializeField] TurnManager.Team team;
-    [SerializeField] float actionPointsUsed = 1;
-    [SerializeField] bool isGivingActionPoints;
+    [SerializeField] private TurnManager.Team team;
+    [SerializeField] private float actionPointsUsed = 1;
+    [SerializeField] private bool isGivingActionPoints;
     [SerializeField]
     [FormerlySerializedAs("tilesMovement")]
-    TilesMovement figureMovement;
+    private TilesMovement figureMovement;
     [SerializeField]
     private string networkId;
     private bool couldActLastFrame;
@@ -37,17 +37,38 @@ public class FigureTurn : MonoBehaviour
         }
     }
 
-    void Start()
+    public bool GivesActionPoints
     {
-        if (!isGivingActionPoints) return;
-        turnManager.maxActionPoints[team]++;
+        get
+        {
+            return isGivingActionPoints;
+        }
     }
 
-    void OnDestroy()
+    public bool CanActLocally
     {
-        if (!isGivingActionPoints) return;
-        turnManager.maxActionPoints[team]--;
+        get
+        {
+            return turnManager == null || turnManager.CanActLocally(team);
+        }
     }
+
+    public bool TryGetCostInHalfActions(out int cost)
+    {
+        return TurnManager.TryGetHalfActions(actionPointsUsed, out cost);
+    }
+
+    public bool TryBeginLocalMove()
+    {
+        if (!TryGetCostInHalfActions(out int cost))
+        {
+            Debug.LogWarning(name + ": задай Action Points Used с шагом 0,5, начиная с 0,5.");
+            return false;
+        }
+
+        return turnManager == null || turnManager.TryBeginLocalMove(this, cost);
+    }
+
     public void ConfigureNetworkFigure(string figureId, TurnManager.Team ownerTeam)
     {
         networkId = figureId;
@@ -58,16 +79,9 @@ public class FigureTurn : MonoBehaviour
         }
     }
 
-    private void Awake()
+    void Start()
     {
-        if (figureMovement == null)
-        {
-            figureMovement = GetComponent<TilesMovement>();
-        }
-    }
-
-    private void Start()
-    {
+        figureMovement = GetComponent<TilesMovement>();
         if (figureMovement == null || figureMovement.gameObject != gameObject)
         {
             Debug.LogError("[LAN] " + name + ": FigureTurn должен ссылаться на TilesMovement этой же фигуры.");
@@ -83,7 +97,7 @@ public class FigureTurn : MonoBehaviour
             turnManager.OnTurnEnd.AddListener(TurnEnd);
         }
 
-        figureMovement.OnVisualMovementEnd += EndTurn;
+        figureMovement.OnVisualMovementEnd += FinishLocalMove;
         if (UsesNetworkRules())
         {
             figureMovement.enabled = true;
@@ -93,6 +107,7 @@ public class FigureTurn : MonoBehaviour
                 figureMovement.UnSelect();
             }
         }
+        if (figureMovement.FigureVisual != null) figureMovement.FigureVisual.color = turnManager.GetColor(team);
     }
 
     private static bool UsesNetworkRules()
@@ -127,17 +142,14 @@ public class FigureTurn : MonoBehaviour
         }
     }
 
-    private void EndTurn()
+    private void FinishLocalMove()
     {
         if (UsesNetworkRules())
         {
             return;
         }
 
-        if (turnManager != null)
-        {
-            turnManager.EndTurn(actionPointsUsed);
-        }
+        turnManager?.FinishLocalMove(this);
     }
 
     private void Update()
@@ -167,7 +179,15 @@ public class FigureTurn : MonoBehaviour
 
         if (figureMovement != null)
         {
-            figureMovement.OnVisualMovementEnd -= EndTurn;
+            figureMovement.OnVisualMovementEnd -= FinishLocalMove;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (!UsesNetworkRules())
+        {
+            turnManager?.FinishLocalMove(this);
         }
     }
 }

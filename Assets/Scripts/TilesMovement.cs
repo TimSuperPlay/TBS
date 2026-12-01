@@ -47,6 +47,8 @@ public class TilesMovement : MonoBehaviour
     public bool LastActionMoved { get; private set; }
 
     private static TilesMovement selectedFigure;
+
+    public SpriteRenderer FigureVisual { get { return figureVisual.GetComponent<SpriteRenderer>();} }
     public FiguresConfig Config
     {
         get
@@ -104,8 +106,12 @@ public class TilesMovement : MonoBehaviour
     {
         get
         {
-            return LanMultiplayer.Instance == null || !LanMultiplayer.Instance.UsesNetworkRules
-                || LanMultiplayer.Instance.CanLocalFigureAct(this);
+            if (LanGameState.UsesNetwork)
+            {
+                return LanMultiplayer.Instance.CanLocalFigureAct(this);
+            }
+
+            return !TryGetComponent(out FigureTurn figure) || figure.CanActLocally;
         }
     }
 
@@ -140,6 +146,9 @@ public class TilesMovement : MonoBehaviour
         {
             visualDefaultPosition = figureVisual.transform.localPosition;
         }
+
+        FigureVisual.sortingOrder = (int) Math.Round(64 - transform.position.y);
+        gameObject.GetComponent<SpriteRenderer>().sortingOrder = (int)Math.Round(64 - transform.position.y);
 
         isInitialized = true;
     }
@@ -308,6 +317,11 @@ public class TilesMovement : MonoBehaviour
             return;
         }
 
+        if (TryGetComponent(out FigureTurn figure) && !figure.TryBeginLocalMove())
+        {
+            return;
+        }
+
         if (targetHealth != null)
         {
             targetHealth.DealDamage(attackDamage);
@@ -325,6 +339,9 @@ public class TilesMovement : MonoBehaviour
         }
 
         RequestAction(actionType, targetX, targetY);
+
+        FigureVisual.sortingOrder = (int)Math.Round(64 - transform.position.y);
+        gameObject.GetComponent<SpriteRenderer>().sortingOrder = (int)Math.Round(64 - transform.position.y);
     }
 
     public void PlayAcceptedAction(int targetX, int targetY, bool moveAfterAttack)
