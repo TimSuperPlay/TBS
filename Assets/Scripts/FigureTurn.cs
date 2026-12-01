@@ -4,11 +4,12 @@ using UnityEngine.Serialization;
 public class FigureTurn : MonoBehaviour
 {
     private TurnManager turnManager;
-    [SerializeField]
-    private TurnManager.Team team;
+    [SerializeField] TurnManager.Team team;
+    [SerializeField] float actionPointsUsed = 1;
+    [SerializeField] bool isGivingActionPoints;
     [SerializeField]
     [FormerlySerializedAs("tilesMovement")]
-    private TilesMovement figureMovement;
+    TilesMovement figureMovement;
     [SerializeField]
     private string networkId;
     private bool couldActLastFrame;
@@ -36,6 +37,17 @@ public class FigureTurn : MonoBehaviour
         }
     }
 
+    void Start()
+    {
+        if (!isGivingActionPoints) return;
+        turnManager.maxActionPoints[team]++;
+    }
+
+    void OnDestroy()
+    {
+        if (!isGivingActionPoints) return;
+        turnManager.maxActionPoints[team]--;
+    }
     public void ConfigureNetworkFigure(string figureId, TurnManager.Team ownerTeam)
     {
         networkId = figureId;
@@ -124,7 +136,7 @@ public class FigureTurn : MonoBehaviour
 
         if (turnManager != null)
         {
-            turnManager.EndTurn();
+            turnManager.EndTurn(actionPointsUsed);
         }
     }
 

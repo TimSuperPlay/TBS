@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -23,6 +24,9 @@ public class TurnManager : MonoBehaviour
 
     public UnityEvent<Team> OnTurnStart;
     public UnityEvent<Team> OnTurnEnd;
+    [SerializeField] Color black, red, blue;
+    public Dictionary<Team, float> maxActionPoints;
+    private float actionPointsLeft;
     private static bool UsesNetworkRules()
     {
         return LanMultiplayer.Instance != null && LanMultiplayer.Instance.UsesNetworkRules;
@@ -46,22 +50,25 @@ public class TurnManager : MonoBehaviour
             return;
         }
 
-        if (Input.GetKeyDown("2"))
+        /*if (Input.GetKeyDown("2"))
         {
             EndTurn();
-        }
+        }*/
     }
 
-    public void EndTurn()
+    public void EndTurn(float ActionPoints)
     {
         if (UsesNetworkRules())
         {
             return;
         }
-
+        actionPointsLeft -= ActionPoints;
+        if (actionPointsLeft > 0) return;
         OnTurnEnd.Invoke(currentTeam);
         currentTeam = (Team)(((int)currentTeam + 1) % Enum.GetValues(typeof(Team)).Length);
         OnTurnStart.Invoke(currentTeam);
+        actionPointsLeft = maxActionPoints[currentTeam];
+        if (actionPointsLeft <= 0) EndTurn(0);
     }
 
     public void BeginNetworkTurn(Team team)
