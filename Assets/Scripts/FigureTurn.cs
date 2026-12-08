@@ -13,6 +13,7 @@ public class FigureTurn : MonoBehaviour
     [SerializeField]
     private string networkId;
     private bool couldActLastFrame;
+    private MaterialPropertyBlock propertyBlock;
     public TurnManager.Team Team
     {
         get
@@ -107,7 +108,21 @@ public class FigureTurn : MonoBehaviour
                 figureMovement.UnSelect();
             }
         }
-        if (figureMovement.FigureVisual != null) figureMovement.FigureVisual.color = turnManager.GetColor(team);
+
+        if (propertyBlock == null) propertyBlock = new MaterialPropertyBlock();
+
+        if (figureMovement.FigureVisual == null) return;
+
+        SpriteRenderer visual = figureMovement.FigureVisual;
+        Color ColorLight = turnManager.GetColorLight(team);
+        Color ColorDark = turnManager.GetColorDark(team);
+
+        visual.GetPropertyBlock(propertyBlock);
+
+        propertyBlock.SetColor("_NewColor1", ColorLight);
+        propertyBlock.SetColor("_NewColor2", ColorDark);
+
+        visual.SetPropertyBlock(propertyBlock);
     }
 
     private static bool UsesNetworkRules()

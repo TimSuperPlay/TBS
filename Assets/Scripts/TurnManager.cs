@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 public class TurnManager : MonoBehaviour
 {
@@ -23,19 +24,27 @@ public class TurnManager : MonoBehaviour
 
     public UnityEvent<Team> OnTurnStart;
     public UnityEvent<Team> OnTurnEnd;
-    [SerializeField] Color black, red, blue;
+    [SerializeField] Color white, whiteShadow, black, blackShadow, red, redShadow, blue, blueShadow;
     private const int TeamCount = (int)Team.Blue + 1;
     private readonly long[] remainingHalfActions = new long[TeamCount];
     private FigureTurn movingFigure;
     private bool localTurnStarted;
     private float nextSourceCheck;
 
-    public Color GetColor(Team team)
+    public Color GetColorLight(Team team)
     {
         if (team == Team.Black) return black;
         else if (team == Team.Red) return red;
         else if (team == Team.Blue) return blue;
-        else return Color.white;
+        else return white;
+    }
+
+    public Color GetColorDark(Team team)
+    {
+        if (team == Team.Black) return blackShadow;
+        else if (team == Team.Red) return redShadow;
+        else if (team == Team.Blue) return blueShadow;
+        else return whiteShadow;
     }
     public static bool TryGetHalfActions(float price, out int cost)
     {

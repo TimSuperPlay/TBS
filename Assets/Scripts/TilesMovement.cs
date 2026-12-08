@@ -339,9 +339,6 @@ public class TilesMovement : MonoBehaviour
         }
 
         RequestAction(actionType, targetX, targetY);
-
-        FigureVisual.sortingOrder = (int)Math.Round(64 - transform.position.y);
-        gameObject.GetComponent<SpriteRenderer>().sortingOrder = (int)Math.Round(64 - transform.position.y);
     }
 
     public void PlayAcceptedAction(int targetX, int targetY, bool moveAfterAttack)
