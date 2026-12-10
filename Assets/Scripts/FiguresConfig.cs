@@ -5,7 +5,7 @@ using UnityEngine;
 public class FiguresConfig : ScriptableObject
 {
     public MoveOrTake[] OnlyMove, TakeAndMove;
-    public OnlyAttack[] OnlyTake;
+    public OnlyAttack[] OnlyTake, special;
     public GameObject OnlyMoveHighlight, TakeAndMoveHighlight, OnlyTakeWithMoveHighlight, OnlyTakeNoMoveHighlight;
     public bool IsCanSwim;
 
