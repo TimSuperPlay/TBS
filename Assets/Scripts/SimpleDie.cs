@@ -1,13 +1,13 @@
+using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 public class SimpleDie : MonoBehaviour
 {
     [SerializeField]
-    [FormerlySerializedAs("particles")]
-    private ParticleSystem deathParticles;
-    [SerializeField]
-    private Health health;
+    [FormerlySerializedAs("particles")] ParticleSystem deathParticles;
+    [SerializeField] Health health;
+    [SerializeField] DieBehaviour dieAction;
     private void Awake()
     {
         if (health == null)
@@ -54,7 +54,7 @@ public class SimpleDie : MonoBehaviour
             deathEffect.Play();
             Destroy(deathEffect.gameObject, 5f);
         }
-
+        dieAction?.Activate(Vector2Int.RoundToInt(transform.position));
         gameObject.SetActive(false);
         Destroy(gameObject);
     }

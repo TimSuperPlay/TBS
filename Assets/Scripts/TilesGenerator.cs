@@ -1,9 +1,7 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.Tilemaps;
-using UnityEngine.UIElements;
 
 public class TilesGenerator : MonoBehaviour
 {
@@ -110,6 +108,9 @@ public class TilesGenerator : MonoBehaviour
             }
         }
 
+        PrepareStartingAreas();
+        SmoothTiles();
+
         foreach (KeyValuePair<Vector2Int, TileConfig> pair in spawnedTiles)
         {
             Vector3Int tilemapPosition = new Vector3Int(pair.Key.x, pair.Key.y, 0);
@@ -117,39 +118,7 @@ public class TilesGenerator : MonoBehaviour
             tilemap.SetTile(tilemapPosition, unityTile);
         }
 
-        for (int x = 1; x < 5; x++)
-        {
-            for (int y = 1; y < 5; y++)
-            {
-                ReplaceTile(new Vector2Int(x, y), tileConfigs[0]);
-            }
-        }
-
-        for (int x = mapSize.x; x > mapSize.x - 4; x--)
-        {
-            for (int y = 1; y < 5; y++)
-            {
-                ReplaceTile(new Vector2Int(x, y), tileConfigs[0]);
-            }
-        }
-
-        for (int x = 1; x < 5; x++)
-        {
-            for (int y = mapSize.y; y > mapSize.x - 4; y--)
-            {
-                ReplaceTile(new Vector2Int(x, y), tileConfigs[0]);
-            }
-        }
-
-        for (int x = mapSize.x; x > mapSize.x - 4; x--)
-        {
-            for (int y = mapSize.y; y > mapSize.x - 4; y--)
-            {
-                ReplaceTile(new Vector2Int(x, y), tileConfigs[0]);
-            }
-        }
-
-        ReplaceLonelyTile();
+        Revision++;
         tilemap.RefreshAllTiles();
     }
 
@@ -339,78 +308,87 @@ public class TilesGenerator : MonoBehaviour
         return configs[bestTileName];
     }
 
-    private void ReplaceLonelyTile()
+    private void PrepareStartingAreas()
     {
-        int changed = 0;
-        foreach (Vector2Int position in spawnedTiles.Keys.ToList())
+        int width = System.Math.Min(4, mapSize.x);
+        int height = System.Math.Min(4, mapSize.y);
+        for (int x = 0; x < width; x++)
         {
-            TileConfig current = spawnedTiles[position];
-            if (current == null)
+            for (int y = 0; y < height; y++)
             {
-                continue;
+                int right = mapSize.x - 1 - x;
+                int top = mapSize.y - 1 - y;
+                spawnedTiles[new Vector2Int(x, y)] = tileConfigs[0];
+                spawnedTiles[new Vector2Int(right, y)] = tileConfigs[0];
+                spawnedTiles[new Vector2Int(x, top)] = tileConfigs[0];
+                spawnedTiles[new Vector2Int(right, top)] = tileConfigs[0];
             }
-
-            List<TileConfig> neighbours = GetNeighbours(position).Where(neighbour => neighbour != null).ToList();
-            if (neighbours.Count == 0)
-            {
-                continue;
-            }
-
-            if (neighbours.Any(neighbour => neighbour.tileName == current.tileName))
-            {
-                continue;
-            }
-
-            TileConfig replacement = neighbours.GroupBy(neighbour => neighbour.tileName).OrderByDescending(group => group.Count()).First().First();
-            spawnedTiles[position] = replacement;
-            tilemap.SetTile(new Vector3Int(position.x, position.y, 0), GetUnityTile(replacement));
-            changed++;
         }
-
-        Debug.Log($"ReplaceLonelyTile changed: {changed}");
     }
 
-    private TileConfig ReplaceAt3(Vector2Int position)
+    private void SmoothTiles()
     {
-        TileConfig currentTile = spawnedTiles[position];
-        List<TileConfig> neighbours = GetNeighbours(position);
-        if (neighbours.Count < 3)
+        bool changed;
+        do
         {
-            return null;
-        }
+            changed = false;
+            for (int x = 0; x < mapSize.x; x++)
+            {
+                for (int y = 0; y < mapSize.y; y++)
+                {
+                    Vector2Int position = new Vector2Int(x, y);
+                    TileConfig replacement = GetReplacement(position);
+                    if (replacement == null)
+                    {
+                        continue;
+                    }
 
-        Dictionary<string, int> counts = new Dictionary<string, int>();
-        Dictionary<string, TileConfig> configs = new Dictionary<string, TileConfig>();
+                    spawnedTiles[position] = replacement;
+                    changed = true;
+                }
+            }
+        }
+        while (changed);
+    }
+
+    private TileConfig GetReplacement(Vector2Int position)
+    {
+        TileConfig current = spawnedTiles[position];
+        List<TileConfig> neighbours = GetNeighbours(position);
+        bool hasMatchingNeighbour = false;
+        TileConfig mostCommon = null;
+        int highestCount = 0;
+
         foreach (TileConfig neighbour in neighbours)
         {
-            if (neighbour.tileName == currentTile.tileName)
+            if (neighbour.tileName == current.tileName)
             {
+                hasMatchingNeighbour = true;
                 continue;
             }
 
-            if (counts.ContainsKey(neighbour.tileName))
+            int count = 0;
+            foreach (TileConfig other in neighbours)
             {
-                counts[neighbour.tileName]++;
+                if (other.tileName == neighbour.tileName)
+                {
+                    count++;
+                }
             }
-            else
-            {
-                counts.Add(neighbour.tileName, 1);
-                configs.Add(neighbour.tileName, neighbour);
-            }
-        }
 
-        foreach (KeyValuePair<string, int> pair in counts)
-        {
-            string tileName = pair.Key;
-            int count = pair.Value;
             if (count >= 3)
             {
-                Debug.Log(position);
-                return configs[tileName];
+                return neighbour;
+            }
+
+            if (count > highestCount)
+            {
+                mostCommon = neighbour;
+                highestCount = count;
             }
         }
 
-        return null;
+        return hasMatchingNeighbour ? null : mostCommon;
     }
 
     private void RemoveSmallGroups(int minGroupSize)

@@ -22,7 +22,7 @@ MonoBehaviour:
     chance: 20
   - neighbour: Water
     chance: 50
-  defaultChance: 3
+  defaultChance: 40
   normalSpeedOn: 0
   lightSpeedOn: 0
   heavySpeedOn: 0

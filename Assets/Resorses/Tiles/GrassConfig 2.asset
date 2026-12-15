@@ -26,6 +26,8 @@ MonoBehaviour:
     chance: 60
   - neighbour: Desert
     chance: 50
+  - neighbour: Mountain
+    chance: 50
   defaultChance: 60
   normalSpeedOn: 0
   lightSpeedOn: 0

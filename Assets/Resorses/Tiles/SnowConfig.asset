@@ -17,10 +17,12 @@ MonoBehaviour:
   sprite: {fileID: -1466827807, guid: 35f80761922a0a04980eae1599c061c1, type: 3}
   neighbourSpawnChances:
   - neighbour: Grass
-    chance: 39
+    chance: 15
   - neighbour: Snow
     chance: 100
-  defaultChance: 1
+  - neighbour: Forest
+    chance: 10
+  defaultChance: 50
   normalSpeedOn: 0
   lightSpeedOn: 0
   heavySpeedOn: 0

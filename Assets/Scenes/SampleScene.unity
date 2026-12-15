@@ -713,6 +713,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleDie
   deathParticles: {fileID: 0}
   health: {fileID: 265218400}
+  dieAction: {fileID: 0}
 --- !u!198 &265218402
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -6490,6 +6491,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleDie
   deathParticles: {fileID: 903293516}
   health: {fileID: 903293515}
+  dieAction: {fileID: 0}
 --- !u!114 &903293515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16336,7 +16338,7 @@ TilemapRenderer:
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
   m_MaxChunkCount: 16
   m_MaxFrameAge: 16
-  m_SortOrder: 0
+  m_SortOrder: 2
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
   m_MaskInteraction: 0
@@ -16350,15 +16352,87 @@ Tilemap:
   m_Enabled: 1
   m_Tiles: {}
   m_AnimatedTiles: {}
-  m_TileAssetArray: []
-  m_TileSpriteArray: []
-  m_TileMatrixArray: []
-  m_TileColorArray: []
+  m_TileAssetArray:
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  m_TileSpriteArray:
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
+  m_TileMatrixArray:
+  - m_RefCount: 0
+    m_Data:
+      e00: -4.8348707e-19
+      e01: 0
+      e02: -4.8349203e-19
+      e03: 1.1020282e-38
+      e10: 1.5e-43
+      e11: 0
+      e12: 1.5e-43
+      e13: 5.45e-43
+      e20: -0.00129807
+      e21: 0
+      e22: -2.0462646
+      e23: -4.4253666e-18
+      e30: 4.591e-41
+      e31: 0
+      e32: 5.48e-43
+      e33: 5.45e-43
+  - m_RefCount: 0
+    m_Data:
+      e00: 0
+      e01: 0
+      e02: -4.8349203e-19
+      e03: 1.1020282e-38
+      e10: 0
+      e11: 0
+      e12: 1.5e-43
+      e13: 5.45e-43
+      e20: -0.00129807
+      e21: 0
+      e22: -2.0462646
+      e23: -7.716276e-19
+      e30: 4.591e-41
+      e31: 0
+      e32: 5.48e-43
+      e33: 5.45e-43
+  - m_RefCount: 0
+    m_Data:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: -0.5
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+  m_TileColorArray:
+  - m_RefCount: 0
+    m_Data: {r: -7.389002e+35, g: -7.389002e+35, b: -7.389002e+35, a: -7.389002e+35}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Origin: {x: 0, y: 0, z: 0}
-  m_Size: {x: 0, y: 0, z: 1}
+  m_Size: {x: 28, y: 12, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:
@@ -16567,6 +16641,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleDie
   deathParticles: {fileID: 0}
   health: {fileID: 1267248173}
+  dieAction: {fileID: 0}
 --- !u!114 &1267248173
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16789,6 +16864,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a315af4358804ed4e9d4a07c5ebab068, type: 2}
   - {fileID: 11400000, guid: ba37a0b9e2bec2f4eae8d8834cb09686, type: 2}
   - {fileID: 11400000, guid: 24e6301f72897f042a70976b13cfdc56, type: 2}
+  - {fileID: 11400000, guid: 8068e3cab8d87b64d9a06d5ce380b5c1, type: 2}
+  - {fileID: 11400000, guid: cdb3dd7b5be8108478a6d03cc26d5953, type: 2}
+  - {fileID: 11400000, guid: bc77ce9cafd2ff84f99c623607af351e, type: 2}
 --- !u!114 &1471879636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17315,6 +17393,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleDie
   deathParticles: {fileID: 1684732932}
   health: {fileID: 1684732929}
+  dieAction: {fileID: 0}
 --- !u!199 &1684732931
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -23206,6 +23285,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleDie
   deathParticles: {fileID: 0}
   health: {fileID: 2139933929}
+  dieAction: {fileID: 0}
 --- !u!1001 &895529975425489608
 PrefabInstance:
   m_ObjectHideFlags: 0

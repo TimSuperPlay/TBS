@@ -20,7 +20,8 @@ MonoBehaviour:
     chance: 15
   - neighbour: Desert
     chance: 100
-  defaultChance: 1
+  defaultChance: 50
   normalSpeedOn: 0
   lightSpeedOn: 0
   heavySpeedOn: 0
+  isCanBuild: 1
