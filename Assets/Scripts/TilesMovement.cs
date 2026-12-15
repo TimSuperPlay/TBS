@@ -48,7 +48,14 @@ public class TilesMovement : MonoBehaviour
 
     private static TilesMovement selectedFigure;
 
-    public SpriteRenderer FigureVisual { get { return figureVisual.GetComponent<SpriteRenderer>();} }
+    public SpriteRenderer FigureVisual
+    {
+        get
+        {
+            return figureVisual != null ? figureVisual.GetComponent<SpriteRenderer>() : null;
+        }
+    }
+
     public FiguresConfig Config
     {
         get
@@ -147,10 +154,23 @@ public class TilesMovement : MonoBehaviour
             visualDefaultPosition = figureVisual.transform.localPosition;
         }
 
-        FigureVisual.sortingOrder = (int) Math.Round(64 - transform.position.y);
-        gameObject.GetComponent<SpriteRenderer>().sortingOrder = (int)Math.Round(64 - transform.position.y);
-
+        UpdateSortingOrder();
         isInitialized = true;
+    }
+
+    private void UpdateSortingOrder()
+    {
+        int order = (int)Math.Round(64 - transform.position.y);
+        SpriteRenderer visualSprite = FigureVisual;
+        if (visualSprite != null)
+        {
+            visualSprite.sortingOrder = order;
+        }
+
+        if (TryGetComponent(out SpriteRenderer rootSprite) && rootSprite != visualSprite)
+        {
+            rootSprite.sortingOrder = order;
+        }
     }
 
     private void Update()
@@ -359,6 +379,7 @@ public class TilesMovement : MonoBehaviour
             currentX = targetX;
             currentY = targetY;
             transform.position = destination;
+            UpdateSortingOrder();
             isVisualMoving = figureVisual != null && figureVisual != gameObject && figureVisual.transform.parent != null;
             if (isVisualMoving)
             {
@@ -413,6 +434,7 @@ public class TilesMovement : MonoBehaviour
         if (tilesController != null)
         {
             transform.position = tilesController.CoordinatesToPosition(currentX, currentY);
+            UpdateSortingOrder();
         }
 
         isVisualMoving = false;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -5,15 +6,13 @@ using UnityEngine.Tilemaps;
 
 public class TilesGenerator : MonoBehaviour
 {
-    [SerializeField]
-    private Tilemap tilemap;
-    [SerializeField]
-    [FormerlySerializedAs("size")]
-    private Vector2Int mapSize;
-    [SerializeField]
-    private TileConfig[] tileConfigs;
-    private readonly Dictionary<Vector2Int, TileConfig> spawnedTiles = new Dictionary<Vector2Int, TileConfig>();
-    private readonly Dictionary<TileConfig, Tile> unityTiles = new Dictionary<TileConfig, Tile>();
+    [SerializeField] Tilemap tilemap;
+    [SerializeField] [FormerlySerializedAs("size")] Vector2Int mapSize;
+    [SerializeField] TileConfig[] tileConfigs;
+    [Range(0, 255)][SerializeField] float heatThreshold, heightThreshold;
+    private readonly Dictionary<Vector2Int, Vector2> HeatAndHeigh = new ();
+    private readonly Dictionary<Vector2Int, TileConfig> spawnedTiles = new ();
+    private readonly Dictionary<TileConfig, Tile> unityTiles = new ();
     public Dictionary<Vector2Int, TileConfig> SpawnedTiles
     {
         get
@@ -93,6 +92,7 @@ public class TilesGenerator : MonoBehaviour
         tilemap.ClearAllTiles();
         spawnedTiles.Clear();
         unityTiles.Clear();
+        CreateHeatAndHeightMaps();
         for (int x = 0; x < mapSize.x; x++)
         {
             for (int y = 0; y < mapSize.y; y++)
@@ -135,7 +135,7 @@ public class TilesGenerator : MonoBehaviour
             return null;
         }
 
-        int randomValue = Random.Range(0, totalChance);
+        int randomValue = UnityEngine.Random.Range(0, totalChance);
         int currentChance = 0;
         foreach (TileConfig config in tileConfigs)
         {
@@ -166,11 +166,13 @@ public class TilesGenerator : MonoBehaviour
             {
                 return 0;
             }
-
             finalChance += chanceFromNewTile;
         }
-
-        return finalChance;
+        float heatImpact = config.Heat - HeatAndHeigh[position].x;
+        if (heatImpact > heatThreshold) heatImpact = heatThreshold - heatImpact;
+        float heightImpact = config.Height - HeatAndHeigh[position].y;
+        if (heatImpact > heightThreshold) heightImpact = heightThreshold - heightImpact;
+        return (int)(finalChance + (255 - heatImpact) + (255 - heightImpact));
     }
 
     private List<TileConfig> GetNeighbours(Vector2Int position)
@@ -430,6 +432,20 @@ public class TilesGenerator : MonoBehaviour
         Debug.Log($"RemoveSmallGroups changed: {tilesToReplace.Count}");
     }
 
+    void CreateHeatAndHeightMaps()
+    {
+        float offsetXHeat = UnityEngine.Random.Range(0, 9999999);
+        float offsetYHeat = UnityEngine.Random.Range(0, 9999999);
+        float offsetXHeight = UnityEngine.Random.Range(0, 9999999);
+        float offsetYHeight = UnityEngine.Random.Range(0, 9999999);
+        for (int x = 0; x >= mapSize.x; x++)
+        {
+            for (int y = 0; y >= mapSize.x; y++)
+            {
+                HeatAndHeigh[new(x, y)] = new(Mathf.PerlinNoise(x + offsetXHeat, y + offsetYHeat) * 255, Mathf.PerlinNoise(x + offsetXHeight, y + offsetYHeight) * 255);
+            }
+        }
+    }
     public void ReplaceTile(Vector2Int position, TileConfig tile)
     {
         spawnedTiles[position - new Vector2Int(1, 1)] = tile;

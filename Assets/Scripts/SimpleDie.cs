@@ -1,13 +1,16 @@
-using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 public class SimpleDie : MonoBehaviour
 {
     [SerializeField]
-    [FormerlySerializedAs("particles")] ParticleSystem deathParticles;
-    [SerializeField] Health health;
-    [SerializeField] DieBehaviour dieAction;
+    [FormerlySerializedAs("particles")]
+    private ParticleSystem deathParticles;
+    [SerializeField]
+    private Health health;
+    [SerializeField]
+    private DieBehaviour dieAction;
+
     private void Awake()
     {
         if (health == null)
@@ -21,8 +24,47 @@ public class SimpleDie : MonoBehaviour
         }
     }
 
-    private void Die(Health _)
+    private void ActivateDeathAction(Health deadObject)
     {
+        if (!LanGameState.CanSimulate)
+        {
+            return;
+        }
+
+        if (dieAction == null)
+        {
+            dieAction = GetComponent<DieBehaviour>();
+        }
+
+        if (dieAction == null || !dieAction.isActiveAndEnabled)
+        {
+            return;
+        }
+
+        if (deadObject.TryGetComponent(out TilesMovement movement) && movement.Grid != null)
+        {
+            dieAction.Activate(movement.Coordinates);
+            return;
+        }
+
+        TilesController grid = FindFirstObjectByType<TilesController>();
+        if (grid != null)
+        {
+            dieAction.Activate(grid.PositionToCordinats(deadObject.transform.position));
+        }
+    }
+
+    private void Die(Health deadObject)
+    {
+        try
+        {
+            ActivateDeathAction(deadObject);
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception, this);
+        }
+
         if (deathParticles != null)
         {
             ParticleSystem deathEffect = Instantiate(deathParticles, transform.position, transform.rotation);
@@ -54,7 +96,7 @@ public class SimpleDie : MonoBehaviour
             deathEffect.Play();
             Destroy(deathEffect.gameObject, 5f);
         }
-        dieAction?.Activate(Vector2Int.RoundToInt(transform.position));
+
         gameObject.SetActive(false);
         Destroy(gameObject);
     }

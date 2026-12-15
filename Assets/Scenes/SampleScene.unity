@@ -16867,6 +16867,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8068e3cab8d87b64d9a06d5ce380b5c1, type: 2}
   - {fileID: 11400000, guid: cdb3dd7b5be8108478a6d03cc26d5953, type: 2}
   - {fileID: 11400000, guid: bc77ce9cafd2ff84f99c623607af351e, type: 2}
+  heatThreshold: 120
+  heightThreshold: 120
 --- !u!114 &1471879636
 MonoBehaviour:
   m_ObjectHideFlags: 0
