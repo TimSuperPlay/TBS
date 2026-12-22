@@ -114,13 +114,19 @@ public class FigureTurn : MonoBehaviour
         if (figureMovement.FigureVisual == null) return;
 
         SpriteRenderer visual = figureMovement.FigureVisual;
+        Color colorLighter = turnManager.GetColorLighter(team);
         Color ColorLight = turnManager.GetColorLight(team);
         Color ColorDark = turnManager.GetColorDark(team);
+        Color ColorDarker = turnManager.GetColorDarker(team);
+        Color ColorDarkest = turnManager.GetColorDarkest(team);
 
         visual.GetPropertyBlock(propertyBlock);
 
         propertyBlock.SetColor("_NewColor1", ColorLight);
         propertyBlock.SetColor("_NewColor2", ColorDark);
+        propertyBlock.SetColor("_NewColor3", ColorDarker);
+        propertyBlock.SetColor("_NewColor4", ColorDarkest);
+        propertyBlock.SetColor("_NewColor5", colorLighter);
 
         visual.SetPropertyBlock(propertyBlock);
     }

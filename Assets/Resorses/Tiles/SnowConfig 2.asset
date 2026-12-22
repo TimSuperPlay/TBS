@@ -27,5 +27,5 @@ MonoBehaviour:
   lightSpeedOn: 0
   heavySpeedOn: 0
   isCanBuild: 1
-  Heat: 25
+  Heat: 40
   Height: 120

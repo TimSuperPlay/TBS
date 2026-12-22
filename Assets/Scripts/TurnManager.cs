@@ -24,12 +24,23 @@ public class TurnManager : MonoBehaviour
 
     public UnityEvent<Team> OnTurnStart;
     public UnityEvent<Team> OnTurnEnd;
-    [SerializeField] Color white, whiteShadow, black, blackShadow, red, redShadow, blue, blueShadow;
+    [SerializeField] Color white, whiteShadow, whiteRim, whiteRimShadow, whiteRimLight,
+        black, blackShadow, blackRim, blackRimShadow, blackRimLight,
+        red, redShadow, redRim, redRimShadow, redRimLight,
+        blue, blueShadow, blueRim, blueRimShadow, blueRimLight;
     private const int TeamCount = (int)Team.Blue + 1;
     private readonly long[] remainingHalfActions = new long[TeamCount];
     private FigureTurn movingFigure;
     private bool localTurnStarted;
     private float nextSourceCheck;
+
+    public Color GetColorLighter(Team team)
+    {
+        if (team == Team.Black) return blackRimLight;
+        else if (team == Team.Red) return redRimLight;
+        else if (team == Team.Blue) return blueRimLight;
+        else return whiteRimLight;
+    }
 
     public Color GetColorLight(Team team)
     {
@@ -45,6 +56,22 @@ public class TurnManager : MonoBehaviour
         else if (team == Team.Red) return redShadow;
         else if (team == Team.Blue) return blueShadow;
         else return whiteShadow;
+    }
+
+    public Color GetColorDarker(Team team)
+    {
+        if (team == Team.Black) return blackRim;
+        else if (team == Team.Red) return redRim;
+        else if (team == Team.Blue) return blueRim;
+        else return whiteRim;
+    }
+
+    public Color GetColorDarkest(Team team)
+    {
+        if (team == Team.Black) return blackRimShadow;
+        else if (team == Team.Red) return redRimShadow;
+        else if (team == Team.Blue) return blueRimShadow;
+        else return whiteRimShadow;
     }
     public static bool TryGetHalfActions(float price, out int cost)
     {

@@ -10,6 +10,7 @@ public class TilesGenerator : MonoBehaviour
     [SerializeField] [FormerlySerializedAs("size")] Vector2Int mapSize;
     [SerializeField] TileConfig[] tileConfigs;
     [Range(0, 255)][SerializeField] float heatThreshold, heightThreshold;
+    [SerializeField] float perlinNoiseScale;
     private readonly Dictionary<Vector2Int, Vector2> HeatAndHeigh = new ();
     private readonly Dictionary<Vector2Int, TileConfig> spawnedTiles = new ();
     private readonly Dictionary<TileConfig, Tile> unityTiles = new ();
@@ -110,6 +111,7 @@ public class TilesGenerator : MonoBehaviour
 
         PrepareStartingAreas();
         SmoothTiles();
+        RemoveSmallGroups();
 
         foreach (KeyValuePair<Vector2Int, TileConfig> pair in spawnedTiles)
         {
@@ -168,11 +170,11 @@ public class TilesGenerator : MonoBehaviour
             }
             finalChance += chanceFromNewTile;
         }
-        float heatImpact = config.Heat - HeatAndHeigh[position].x;
-        if (heatImpact > heatThreshold) heatImpact = heatThreshold - heatImpact;
-        float heightImpact = config.Height - HeatAndHeigh[position].y;
-        if (heatImpact > heightThreshold) heightImpact = heightThreshold - heightImpact;
-        return (int)(finalChance + (255 - heatImpact) + (255 - heightImpact));
+        float heatImpact = Math.Abs(config.Heat - HeatAndHeigh[position].x);
+        if (heatImpact > heatThreshold) heatImpact = heatThreshold - heatImpact + 255;
+        float heightImpact = Math.Abs(config.Height - HeatAndHeigh[position].y);
+        if (heatImpact > heightThreshold) heightImpact = heightThreshold - heightImpact + 255;
+        return (int)(finalChance + (255 - heatImpact)*3 + (255 - heightImpact)*3);
     }
 
     private List<TileConfig> GetNeighbours(Vector2Int position)
@@ -250,6 +252,7 @@ public class TilesGenerator : MonoBehaviour
             }
         }
 
+        Debug.Log("Размер группы: " + group.Count);
         return group;
     }
 
@@ -393,12 +396,13 @@ public class TilesGenerator : MonoBehaviour
         return hasMatchingNeighbour ? null : mostCommon;
     }
 
-    private void RemoveSmallGroups(int minGroupSize)
+    private void RemoveSmallGroups()
     {
         HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
         Dictionary<Vector2Int, TileConfig> tilesToReplace = new Dictionary<Vector2Int, TileConfig>();
         foreach (KeyValuePair<Vector2Int, TileConfig> tile in spawnedTiles)
         {
+            int minGroupSize = tile.Value.minGroupSize;
             Vector2Int startPosition = tile.Key;
             if (visited.Contains(startPosition))
             {
@@ -426,7 +430,7 @@ public class TilesGenerator : MonoBehaviour
 
         foreach (KeyValuePair<Vector2Int, TileConfig> tile in tilesToReplace)
         {
-            spawnedTiles[tile.Key] = tile.Value;
+            ReplaceTile(tile.Key, tile.Value, false);
         }
 
         Debug.Log($"RemoveSmallGroups changed: {tilesToReplace.Count}");
@@ -438,17 +442,17 @@ public class TilesGenerator : MonoBehaviour
         float offsetYHeat = UnityEngine.Random.Range(0, 9999999);
         float offsetXHeight = UnityEngine.Random.Range(0, 9999999);
         float offsetYHeight = UnityEngine.Random.Range(0, 9999999);
-        for (int x = 0; x >= mapSize.x; x++)
+        for (int x = 0; x < mapSize.x; x++)
         {
-            for (int y = 0; y >= mapSize.x; y++)
+            for (int y = 0; y < mapSize.y; y++)
             {
-                HeatAndHeigh[new(x, y)] = new(Mathf.PerlinNoise(x + offsetXHeat, y + offsetYHeat) * 255, Mathf.PerlinNoise(x + offsetXHeight, y + offsetYHeight) * 255);
+                HeatAndHeigh[new(x, y)] = new(Mathf.PerlinNoise((x + offsetXHeat) / perlinNoiseScale, (y + offsetYHeat) / perlinNoiseScale) * 255, Mathf.PerlinNoise((x + offsetXHeight) / perlinNoiseScale, (y + offsetYHeight) / perlinNoiseScale) * 255);
             }
         }
     }
-    public void ReplaceTile(Vector2Int position, TileConfig tile)
+    public void ReplaceTile(Vector2Int position, TileConfig tile, bool isWithOffset = true)
     {
-        spawnedTiles[position - new Vector2Int(1, 1)] = tile;
+        spawnedTiles[position - (isWithOffset ? new Vector2Int(1, 1) : new Vector2Int(0, 0))] = tile;
         tilemap.SetTile(((Vector3Int)position) - new Vector3Int(1, 1), GetUnityTile(tile));
         Revision++;
     }

@@ -24,6 +24,6 @@ MonoBehaviour:
   normalSpeedOn: 0
   lightSpeedOn: 0
   heavySpeedOn: 0
-  isCanBuild: 1
-  Heat: 220
+  isCanBuild: 0
+  Heat: 180
   Height: 90

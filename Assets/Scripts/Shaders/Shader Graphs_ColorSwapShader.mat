@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
+  m_CustomRenderQueue: 2000
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
@@ -51,8 +51,14 @@ Material:
     m_Colors:
     - _NewColor1: {r: 0.9333334, g: 0.9333334, b: 0.9333334, a: 1}
     - _NewColor2: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    - _NewColor3: {r: 0.6117647, g: 0.6, b: 0.5803922, a: 1}
+    - _NewColor4: {r: 0.40784317, g: 0.40784317, b: 0.40784317, a: 1}
+    - _NewColor5: {r: 0.7294118, g: 0.7137255, b: 0.6784314, a: 1}
     - _OldColor1: {r: 0.9333334, g: 0.9333334, b: 0.9333334, a: 1}
-    - _OldColor2: {r: 0.86274517, g: 0.86274517, b: 0.86274517, a: 1}
+    - _OldColor2: {r: 0.7568628, g: 0.7568628, b: 0.7568628, a: 1}
+    - _OldColor3: {r: 0.6117647, g: 0.6, b: 0.5803922, a: 1}
+    - _OldColor4: {r: 0.40784317, g: 0.40784317, b: 0.40784317, a: 1}
+    - _OldColor5: {r: 0.7294118, g: 0.7137255, b: 0.6784314, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &8295846025229430567
