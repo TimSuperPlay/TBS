@@ -23,9 +23,10 @@ MonoBehaviour:
   - neighbour: Forest
     chance: 10
   defaultChance: 50
-  normalSpeedOn: 0
-  lightSpeedOn: 0
-  heavySpeedOn: 0
+  normalSpeedOn: 1
+  lightSpeedOn: 1
+  heavySpeedOn: 0.5
   isCanBuild: 1
+  minGroupSize: 8
   Heat: 40
   Height: 120

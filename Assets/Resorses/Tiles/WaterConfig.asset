@@ -24,8 +24,9 @@ MonoBehaviour:
     chance: 50
   defaultChance: 40
   normalSpeedOn: 0
-  lightSpeedOn: 0
+  lightSpeedOn: 1
   heavySpeedOn: 0
   isCanBuild: 0
+  minGroupSize: 8
   Heat: 120
   Height: 60

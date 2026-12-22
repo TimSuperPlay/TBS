@@ -17065,13 +17065,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f8319bd1516865b459354299bcba09c1, type: 2}
   - {fileID: 11400000, guid: 24e6301f72897f042a70976b13cfdc56, type: 2}
   - {fileID: 11400000, guid: 074ceb04efcb3e947aa9203c622d9030, type: 2}
-  - {fileID: 11400000, guid: 074ceb04efcb3e947aa9203c622d9030, type: 2}
+  - {fileID: 11400000, guid: 83472cdd2cbeb274ab3019381598eeb2, type: 2}
   - {fileID: 11400000, guid: 8068e3cab8d87b64d9a06d5ce380b5c1, type: 2}
   - {fileID: 11400000, guid: cdb3dd7b5be8108478a6d03cc26d5953, type: 2}
   - {fileID: 11400000, guid: bc77ce9cafd2ff84f99c623607af351e, type: 2}
-  heatThreshold: 255
-  heightThreshold: 255
-  perlinNoiseScale: 100
+  - {fileID: 11400000, guid: 5324f97da0eed774aa5b9146c0bc81fc, type: 2}
+  - {fileID: 11400000, guid: a4b8070ecfcf22746891350adfbd23d6, type: 2}
+  - {fileID: 11400000, guid: 46634f020769e394ba7ff50424b490bc, type: 2}
+  heatThreshold: 210
+  heightThreshold: 210
+  perlinNoiseScale: 50
 --- !u!114 &1471879636
 MonoBehaviour:
   m_ObjectHideFlags: 0

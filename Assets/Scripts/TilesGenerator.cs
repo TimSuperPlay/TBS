@@ -7,13 +7,23 @@ using UnityEngine.Tilemaps;
 public class TilesGenerator : MonoBehaviour
 {
     [SerializeField] Tilemap tilemap;
-    [SerializeField] [FormerlySerializedAs("size")] Vector2Int mapSize;
+    [SerializeField][FormerlySerializedAs("size")] Vector2Int mapSize;
     [SerializeField] TileConfig[] tileConfigs;
     [Range(0, 255)][SerializeField] float heatThreshold, heightThreshold;
-    [SerializeField] float perlinNoiseScale;
-    private readonly Dictionary<Vector2Int, Vector2> HeatAndHeigh = new ();
-    private readonly Dictionary<Vector2Int, TileConfig> spawnedTiles = new ();
-    private readonly Dictionary<TileConfig, Tile> unityTiles = new ();
+    [SerializeField] float perlinNoiseScale = 100f;
+
+    private static readonly Vector2Int[] directions =
+    {
+        Vector2Int.up,
+        Vector2Int.down,
+        Vector2Int.left,
+        Vector2Int.right
+    };
+
+    private readonly Dictionary<Vector2Int, Vector2> heatAndHeight = new();
+    private readonly Dictionary<Vector2Int, TileConfig> spawnedTiles = new();
+    private readonly Dictionary<TileConfig, Tile> unityTiles = new();
+
     public Dictionary<Vector2Int, TileConfig> SpawnedTiles
     {
         get
@@ -33,6 +43,7 @@ public class TilesGenerator : MonoBehaviour
     public int Revision { get; private set; }
 
     private bool networkBoardApplied;
+
     public bool HasWorldTile(Vector3 world)
     {
         return tilemap != null && tilemap.HasTile(tilemap.WorldToCell(world));
@@ -46,15 +57,13 @@ public class TilesGenerator : MonoBehaviour
 
     public void ReplaceWorldTile(Vector3 world, TileConfig config)
     {
-        if (!LanGameState.CanSimulate || tilemap == null || config == null)
+        if (tilemap == null)
         {
             return;
         }
 
-        Vector3Int cell = tilemap.WorldToCell(world);
-        spawnedTiles[(Vector2Int)cell] = config;
-        tilemap.SetTile(cell, GetUnityTile(config));
-        Revision++;
+        Vector2Int cell = (Vector2Int)tilemap.WorldToCell(world);
+        ReplaceTile(cell, config, false);
     }
 
     public void ApplyNetworkTiles(LanTileState[] cells, Dictionary<string, TileConfig> catalog)
@@ -110,8 +119,7 @@ public class TilesGenerator : MonoBehaviour
         }
 
         PrepareStartingAreas();
-        SmoothTiles();
-        RemoveSmallGroups();
+        CleanUpTerrain();
 
         foreach (KeyValuePair<Vector2Int, TileConfig> pair in spawnedTiles)
         {
@@ -122,6 +130,11 @@ public class TilesGenerator : MonoBehaviour
 
         Revision++;
         tilemap.RefreshAllTiles();
+
+        if (!IsTheMapPlayeble())
+        {
+            Generate();
+        }
     }
 
     private TileConfig GetRandomTile(Vector2Int position)
@@ -170,23 +183,27 @@ public class TilesGenerator : MonoBehaviour
             }
             finalChance += chanceFromNewTile;
         }
-        float heatImpact = Math.Abs(config.Heat - HeatAndHeigh[position].x);
-        if (heatImpact > heatThreshold) heatImpact = heatThreshold - heatImpact + 255;
-        float heightImpact = Math.Abs(config.Height - HeatAndHeigh[position].y);
-        if (heatImpact > heightThreshold) heightImpact = heightThreshold - heightImpact + 255;
-        return (int)(finalChance + (255 - heatImpact)*3 + (255 - heightImpact)*3);
+
+        Vector2 climate = heatAndHeight[position];
+        float heatBonus = GetClimateBonus(config.Heat, climate.x, heatThreshold);
+        float heightBonus = GetClimateBonus(config.Height, climate.y, heightThreshold);
+        return (int)(finalChance + heatBonus + heightBonus);
+    }
+
+    private static float GetClimateBonus(float preferred, float actual, float threshold)
+    {
+        float difference = Math.Abs(preferred - actual);
+        if (difference > threshold)
+        {
+            return 0;
+        }
+
+        return (255 - difference) * 3;
     }
 
     private List<TileConfig> GetNeighbours(Vector2Int position)
     {
-        List<TileConfig> neighbours = new List<TileConfig>();
-        Vector2Int[] directions =
-        {
-            Vector2Int.up,
-            Vector2Int.down,
-            Vector2Int.left,
-            Vector2Int.right
-        };
+        List<TileConfig> neighbours = new List<TileConfig>(4);
         foreach (Vector2Int direction in directions)
         {
             Vector2Int neighbourPosition = position + direction;
@@ -212,19 +229,13 @@ public class TilesGenerator : MonoBehaviour
         return 0;
     }
 
-    private List<Vector2Int> GetConnectedGroup(Vector2Int startPosition, string tileName, HashSet<Vector2Int> visited)
+    private List<Vector2Int> GetConnectedGroup(Vector2Int startPosition, string tileName)
     {
         List<Vector2Int> group = new List<Vector2Int>();
+        HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
         Queue<Vector2Int> queue = new Queue<Vector2Int>();
         queue.Enqueue(startPosition);
         visited.Add(startPosition);
-        Vector2Int[] directions =
-        {
-            Vector2Int.up,
-            Vector2Int.down,
-            Vector2Int.right,
-            Vector2Int.left
-        };
         while (queue.Count > 0)
         {
             Vector2Int currentPosition = queue.Dequeue();
@@ -252,7 +263,6 @@ public class TilesGenerator : MonoBehaviour
             }
         }
 
-        Debug.Log("Размер группы: " + group.Count);
         return group;
     }
 
@@ -260,13 +270,6 @@ public class TilesGenerator : MonoBehaviour
     {
         Dictionary<string, int> counts = new Dictionary<string, int>();
         Dictionary<string, TileConfig> configs = new Dictionary<string, TileConfig>();
-        Vector2Int[] directions =
-        {
-            Vector2Int.up,
-            Vector2Int.down,
-            Vector2Int.right,
-            Vector2Int.left
-        };
         foreach (Vector2Int groupPosition in group)
         {
             foreach (Vector2Int direction in directions)
@@ -331,36 +334,45 @@ public class TilesGenerator : MonoBehaviour
         }
     }
 
-    private void SmoothTiles()
+    private void CleanUpTerrain()
     {
-        bool changed;
+        bool groupsMerged;
+        bool tilesChanged;
         do
         {
-            changed = false;
-            for (int x = 0; x < mapSize.x; x++)
-            {
-                for (int y = 0; y < mapSize.y; y++)
-                {
-                    Vector2Int position = new Vector2Int(x, y);
-                    TileConfig replacement = GetReplacement(position);
-                    if (replacement == null)
-                    {
-                        continue;
-                    }
+            groupsMerged = RemoveSmallGroups();
+            tilesChanged = SmoothTiles();
+        }
+        while (groupsMerged || tilesChanged);
+    }
 
-                    spawnedTiles[position] = replacement;
-                    changed = true;
+    private bool SmoothTiles()
+    {
+        bool changed = false;
+        for (int x = 0; x < mapSize.x; x++)
+        {
+            for (int y = 0; y < mapSize.y; y++)
+            {
+                Vector2Int position = new Vector2Int(x, y);
+                TileConfig replacement = GetReplacement(position);
+                if (replacement == null)
+                {
+                    continue;
                 }
+
+                spawnedTiles[position] = replacement;
+                changed = true;
             }
         }
-        while (changed);
+
+        return changed;
     }
 
     private TileConfig GetReplacement(Vector2Int position)
     {
         TileConfig current = spawnedTiles[position];
         List<TileConfig> neighbours = GetNeighbours(position);
-        bool hasMatchingNeighbour = false;
+        int matchingCount = 0;
         TileConfig mostCommon = null;
         int highestCount = 0;
 
@@ -368,7 +380,7 @@ public class TilesGenerator : MonoBehaviour
         {
             if (neighbour.tileName == current.tileName)
             {
-                hasMatchingNeighbour = true;
+                matchingCount++;
                 continue;
             }
 
@@ -381,11 +393,6 @@ public class TilesGenerator : MonoBehaviour
                 }
             }
 
-            if (count >= 3)
-            {
-                return neighbour;
-            }
-
             if (count > highestCount)
             {
                 mostCommon = neighbour;
@@ -393,67 +400,108 @@ public class TilesGenerator : MonoBehaviour
             }
         }
 
-        return hasMatchingNeighbour ? null : mostCommon;
+        return highestCount > matchingCount ? mostCommon : null;
     }
 
-    private void RemoveSmallGroups()
+    private bool RemoveSmallGroups()
     {
-        HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
-        Dictionary<Vector2Int, TileConfig> tilesToReplace = new Dictionary<Vector2Int, TileConfig>();
-        foreach (KeyValuePair<Vector2Int, TileConfig> tile in spawnedTiles)
-        {
-            int minGroupSize = tile.Value.minGroupSize;
-            Vector2Int startPosition = tile.Key;
-            if (visited.Contains(startPosition))
-            {
-                continue;
-            }
+        bool changed = false;
+        HashSet<Vector2Int> checkedTiles = new HashSet<Vector2Int>();
 
-            TileConfig startTile = tile.Value;
-            List<Vector2Int> group = GetConnectedGroup(startPosition, startTile.tileName, visited);
-            if (group.Count >= minGroupSize)
-            {
-                continue;
-            }
-
-            TileConfig replacementTile = GetMostCommonNeighbourAroundGroup(group, startTile.tileName);
-            if (replacementTile == null)
-            {
-                continue;
-            }
-
-            foreach (Vector2Int position in group)
-            {
-                tilesToReplace[position] = replacementTile;
-            }
-        }
-
-        foreach (KeyValuePair<Vector2Int, TileConfig> tile in tilesToReplace)
-        {
-            ReplaceTile(tile.Key, tile.Value, false);
-        }
-
-        Debug.Log($"RemoveSmallGroups changed: {tilesToReplace.Count}");
-    }
-
-    void CreateHeatAndHeightMaps()
-    {
-        float offsetXHeat = UnityEngine.Random.Range(0, 9999999);
-        float offsetYHeat = UnityEngine.Random.Range(0, 9999999);
-        float offsetXHeight = UnityEngine.Random.Range(0, 9999999);
-        float offsetYHeight = UnityEngine.Random.Range(0, 9999999);
         for (int x = 0; x < mapSize.x; x++)
         {
             for (int y = 0; y < mapSize.y; y++)
             {
-                HeatAndHeigh[new(x, y)] = new(Mathf.PerlinNoise((x + offsetXHeat) / perlinNoiseScale, (y + offsetYHeat) / perlinNoiseScale) * 255, Mathf.PerlinNoise((x + offsetXHeight) / perlinNoiseScale, (y + offsetYHeight) / perlinNoiseScale) * 255);
+                Vector2Int start = new Vector2Int(x, y);
+                if (checkedTiles.Contains(start))
+                {
+                    continue;
+                }
+
+                TileConfig tile = spawnedTiles[start];
+                List<Vector2Int> group = GetConnectedGroup(start, tile.tileName);
+                checkedTiles.UnionWith(group);
+                if (group.Count >= tile.minGroupSize)
+                {
+                    continue;
+                }
+
+                TileConfig replacement = GetMostCommonNeighbourAroundGroup(group, tile.tileName);
+                if (replacement == null)
+                {
+                    continue;
+                }
+
+                foreach (Vector2Int position in group)
+                {
+                    spawnedTiles[position] = replacement;
+                }
+
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
+
+    private void CreateHeatAndHeightMaps()
+    {
+        heatAndHeight.Clear();
+        float scale = perlinNoiseScale > 0 ? perlinNoiseScale : 100f;
+        float offsetXHeat = UnityEngine.Random.Range(0, 9999999);
+        float offsetYHeat = UnityEngine.Random.Range(0, 9999999);
+        float offsetXHeight = UnityEngine.Random.Range(0, 9999999);
+        float offsetYHeight = UnityEngine.Random.Range(0, 9999999);
+
+        for (int x = 0; x < mapSize.x; x++)
+        {
+            for (int y = 0; y < mapSize.y; y++)
+            {
+                float heat = Mathf.PerlinNoise((x + offsetXHeat) / scale, (y + offsetYHeat) / scale);
+                float height = Mathf.PerlinNoise((x + offsetXHeight) / scale, (y + offsetYHeight) / scale);
+                heatAndHeight[new Vector2Int(x, y)] = new Vector2(heat * 255, height * 255);
             }
         }
     }
+    bool IsTheMapPlayeble()
+    {
+        foreach (TileConfig tile in tileConfigs)
+        {
+            if (TileCount(tile.tileName) < tile.minGroupSize * 4) return false;
+        }
+        return true;
+    }
+
+    int TileCount(string tileName)
+    {
+        int count = 0;
+        foreach (TileConfig tile in spawnedTiles.Values)
+        {
+            if (tile.tileName == tileName) count++;
+        }
+        return count;
+    }
+
     public void ReplaceTile(Vector2Int position, TileConfig tile, bool isWithOffset = true)
     {
-        spawnedTiles[position - (isWithOffset ? new Vector2Int(1, 1) : new Vector2Int(0, 0))] = tile;
-        tilemap.SetTile(((Vector3Int)position) - new Vector3Int(1, 1), GetUnityTile(tile));
+        if (!LanGameState.CanSimulate || tilemap == null || tile == null)
+        {
+            return;
+        }
+
+        Vector2Int cell = position;
+        if (isWithOffset)
+        {
+            cell -= new Vector2Int(1, 1);
+        }
+
+        if (!spawnedTiles.ContainsKey(cell))
+        {
+            return;
+        }
+
+        spawnedTiles[cell] = tile;
+        tilemap.SetTile((Vector3Int)cell, GetUnityTile(tile));
         Revision++;
     }
 

@@ -20,10 +20,13 @@ MonoBehaviour:
     chance: 15
   - neighbour: Desert
     chance: 100
+  - neighbour: Sandstone
+    chance: 60
   defaultChance: 50
-  normalSpeedOn: 0
-  lightSpeedOn: 0
+  normalSpeedOn: 0.5
+  lightSpeedOn: 1
   heavySpeedOn: 0
   isCanBuild: 0
+  minGroupSize: 14
   Heat: 180
   Height: 90

@@ -29,9 +29,10 @@ MonoBehaviour:
   - neighbour: Mountain
     chance: 50
   defaultChance: 40
-  normalSpeedOn: 0
-  lightSpeedOn: 0
-  heavySpeedOn: 0
+  normalSpeedOn: 1
+  lightSpeedOn: 1
+  heavySpeedOn: 1
   isCanBuild: 1
+  minGroupSize: 4
   Heat: 100
   Height: 140

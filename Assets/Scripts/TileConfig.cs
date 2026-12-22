@@ -9,7 +9,7 @@ public class TileConfig : ScriptableObject
     public Chances[] neighbourSpawnChances;
     public int defaultChance;
     [Header("Changes depending on figures weight")]
-    public int normalSpeedOn, lightSpeedOn, heavySpeedOn;
+    public float normalSpeedOn, lightSpeedOn, heavySpeedOn;
     public bool isCanBuild = true;
     public int minGroupSize = 4;
     [Range(0, 255)] public float Heat = 120, Height = 120;
