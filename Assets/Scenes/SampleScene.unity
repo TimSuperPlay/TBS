@@ -17049,7 +17049,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TilesGenerator
   tilemap: {fileID: 951419015}
-  mapSize: {x: 64, y: 64}
+  mapSize: {x: 100, y: 100}
   tileConfigs:
   - {fileID: 11400000, guid: f4df449940f8df84f98af54afb6a4c11, type: 2}
   - {fileID: 11400000, guid: 420badde6ccd6bf449b7ea20c6583291, type: 2}
@@ -17072,6 +17072,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5324f97da0eed774aa5b9146c0bc81fc, type: 2}
   - {fileID: 11400000, guid: a4b8070ecfcf22746891350adfbd23d6, type: 2}
   - {fileID: 11400000, guid: 46634f020769e394ba7ff50424b490bc, type: 2}
+  - {fileID: 11400000, guid: 4347553dfae650a449142b64e7100a9d, type: 2}
+  - {fileID: 11400000, guid: d326351a195bcf0429d10e24428a4bc6, type: 2}
+  - {fileID: 11400000, guid: 02525f076f9123242a6b63fc8c766850, type: 2}
   heatThreshold: 210
   heightThreshold: 210
   perlinNoiseScale: 50

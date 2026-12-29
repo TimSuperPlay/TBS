@@ -467,7 +467,7 @@ public class TilesGenerator : MonoBehaviour
     {
         foreach (TileConfig tile in tileConfigs)
         {
-            if (TileCount(tile.tileName) < tile.minGroupSize * 4) return false;
+            if (TileCount(tile.tileName) < tile.minGroupSize * 8) return false;
         }
         return true;
     }

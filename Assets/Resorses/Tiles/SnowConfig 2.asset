@@ -27,6 +27,6 @@ MonoBehaviour:
   lightSpeedOn: 1
   heavySpeedOn: 0.5
   isCanBuild: 1
-  minGroupSize: 8
+  minGroupSize: 12
   Heat: 40
   Height: 120

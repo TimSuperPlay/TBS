@@ -22,11 +22,13 @@ MonoBehaviour:
     chance: 20
   - neighbour: Water
     chance: 50
+  - neighbour: Swamp
+    chance: 40
   defaultChance: 40
   normalSpeedOn: 0
   lightSpeedOn: 1
   heavySpeedOn: 0
   isCanBuild: 0
-  minGroupSize: 8
+  minGroupSize: 13
   Heat: 120
   Height: 60

@@ -17,16 +17,16 @@ MonoBehaviour:
   sprite: {fileID: -1350850867, guid: 35f80761922a0a04980eae1599c061c1, type: 3}
   neighbourSpawnChances:
   - neighbour: Grass
-    chance: 15
+    chance: 5
   - neighbour: Desert
     chance: 100
   - neighbour: Sandstone
-    chance: 60
+    chance: 55
   defaultChance: 50
   normalSpeedOn: 0.5
   lightSpeedOn: 1
   heavySpeedOn: 0
   isCanBuild: 0
-  minGroupSize: 14
+  minGroupSize: 18
   Heat: 180
-  Height: 90
+  Height: 80

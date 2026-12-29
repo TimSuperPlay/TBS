@@ -28,11 +28,13 @@ MonoBehaviour:
     chance: 50
   - neighbour: Mountain
     chance: 50
+  - neighbour: Swamp
+    chance: 45
   defaultChance: 40
   normalSpeedOn: 1
   lightSpeedOn: 1
   heavySpeedOn: 1
   isCanBuild: 1
-  minGroupSize: 4
+  minGroupSize: 10
   Heat: 100
   Height: 140

@@ -14,6 +14,7 @@ public class FigureTurn : MonoBehaviour
     private string networkId;
     private bool couldActLastFrame;
     private MaterialPropertyBlock propertyBlock;
+    private TilesGenerator tilesGenerator;
     public TurnManager.Team Team
     {
         get
@@ -82,6 +83,7 @@ public class FigureTurn : MonoBehaviour
 
     void Start()
     {
+        tilesGenerator = GameObject.FindWithTag("MapManager").GetComponent<TilesGenerator>();
         figureMovement = GetComponent<TilesMovement>();
         if (figureMovement == null || figureMovement.gameObject != gameObject)
         {
